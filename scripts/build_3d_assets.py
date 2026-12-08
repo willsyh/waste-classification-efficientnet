@@ -156,6 +156,26 @@ def tex_apple():
     return make_image("T_Apple", img)
 
 
+def tex_banana():
+    """Outer banana skin along one peel strip: u = neck -> tip, v = across the strip."""
+    W, H = 512, 128
+    u, v = grid(H, W)
+    streak = noise(H, W, 18, 1, 21)                      # fibres run along the strip
+    img = np.array(hexf("#e6b012"))[None, None, :] * (0.92 + 0.08 * streak)[..., None]
+    # the ridge where two skin facets meet: a faint darker line down the middle
+    paint(img, smoothstep(0.04, 0.0, abs(v - 0.5)), hexf("#b07f10"), 0.55)
+    # greenish-brown near the stem, dark bruised tip
+    paint(img, smoothstep(0.14, 0.0, u), hexf("#8c7a28"), 0.8)
+    paint(img, smoothstep(0.86, 0.99, u), hexf("#4a3216"), 0.95)
+    # sugar spots: small dark freckles, a few larger bruises
+    rng2 = np.random.default_rng(22)
+    small = blur(blur((rng2.random((H, W)) > 0.993).astype(float), 1, 0), 2, 1) > 0.04
+    big = blur(blur((rng2.random((H, W)) > 0.99975).astype(float), 3, 0), 5, 1) > 0.02
+    paint(img, small, hexf("#3a2410"), 0.95)
+    paint(img, big, hexf("#5a3a14"), 0.7)
+    return make_image("T_Banana", img)
+
+
 def tex_battery():
     W, H = 512, 256
     u, v = grid(H, W)
@@ -408,7 +428,9 @@ M = dict(
     apple=mat("Apple_Skin", tex=tex_apple(), rough=0.38, coat=0.35),
     stem=mat("Apple_Stem", "#5a3d1e", 0.8),
     leaf=mat("Leaf", "#4c8f3a", 0.45, double=True),
-    banana=mat("Banana_Peel", "#e8c547", 0.55, double=True),
+    banana=mat("Banana_Peel", tex=tex_banana(), rough=0.55),
+    banana_in=mat("Banana_Inner", "#efe3bd", 0.8),
+    banana_stem=mat("Banana_Stem", "#4f3a1d", 0.85),
     bag=mat("Trash_Bag", "#3a4341", 0.3, coat=0.5),
     ped_top=mat("Pedestal_Top", "#0f3835", 0.42, 0.15),
     ped_rim=mat("Pedestal_Rim", "#2a6a63", 0.3, 0.7),
@@ -466,30 +488,47 @@ for i in range(nx):
         UV.append([(i / nx, j / ny), ((i + 1) / nx, j / ny), ((i + 1) / nx, (j + 1) / ny), (i / nx, (j + 1) / ny)])
 lf = mesh_obj("apple_leaf", V, F, UV, [0] * len(F), (M["leaf"],), o, sharp_deg=0)
 lf.location, lf.rotation_euler = (0.05, 0.0, 0.9), (0.25, -0.35, 0.5)
-# banana peel lying beside the apple: three curled strips
-for k in range(3):
-    V, F = [], []
-    n, m = 18, 4
+# banana peel beside the apple, the classic dropped-peel silhouette: a dark stem on top,
+# four strips arching out and down to the table, yellow freckled skin outside, cream inside,
+# bruised brown tips curling up off the table
+peel = empty("banana_peel")
+peel.parent = o
+NECK = 0.4
+strips = [(0.35, 0.60), (1.85, 0.52), (3.3, 0.64), (4.75, 0.55)]  # (angle, reach): uneven, like a real peel
+for k, (ang, reach) in enumerate(strips):
+    V, F, UV = [], [], []
+    n, m = 28, 6
     for i in range(n + 1):
         t = i / n
-        ang = k * 2.1 + 0.25
-        reach = 0.62 * t
-        lift = 0.18 * math.sin(math.pi * t * 0.9) + 0.02
-        w = 0.085 * math.sin(math.pi * (0.15 + 0.85 * t)) + 0.02
-        cx, cy = math.cos(ang) * reach, math.sin(ang) * reach
+        r = 0.045 + reach * t
+        # arch: leaves the neck almost vertically, lands on the table, tip curls back up
+        z = NECK * (1 - t) ** 1.7 + 0.012 + 0.05 * smoothstep(0.84, 1.0, np.array(t)).item()
+        w = 0.034 + 0.1 * math.sin(math.pi * min(1.0, 0.12 + 0.95 * t)) ** 0.8
+        cx, cy = math.cos(ang) * r, math.sin(ang) * r
         px, py = -math.sin(ang), math.cos(ang)
         for j in range(m + 1):
             s = j / m * 2 - 1
-            V.append((cx + px * s * w, cy + py * s * w, lift - 0.03 * s * s))
+            # each strip is a slice of a tube: crowned across its width
+            V.append((cx + px * s * w, cy + py * s * w, z + 0.035 * (1 - s * s) * (0.4 + 0.6 * math.sin(math.pi * t))))
     for i in range(n):
         for j in range(m):
             a = i * (m + 1) + j
             F.append((a, a + m + 1, a + m + 2, a + 1))
-    pe = mesh_obj(f"banana_peel_{k}", V, F, None, [0] * len(F), (M["banana"],), o, sharp_deg=0)
+            UV.append([(i / n, j / m), ((i + 1) / n, j / m), ((i + 1) / n, (j + 1) / m), (i / n, (j + 1) / m)])
+    pe = mesh_obj(f"banana_peel_{k}", V, F, UV, [0] * len(F), (M["banana"], M["banana_in"]), peel, sharp_deg=0)
     sol = pe.modifiers.new("Solidify", "SOLIDIFY")
-    sol.thickness = 0.018
+    sol.thickness = 0.022
+    sol.material_offset = 1        # the inner shell is the cream flesh side
+    sol.material_offset_rim = 1
     pe.modifiers.new("Subsurf", "SUBSURF").levels = 1
-    pe.location = (0.42, -0.3, 0.0)
+# stem: short tapered stalk with a dark cut end, slightly tilted
+bst = lathe("banana_stem", fillet([(0, NECK - 0.05), (0.06, NECK - 0.05, 0.02), (0.05, NECK + 0.06, 0.01),
+                                   (0.038, NECK + 0.16, 0.01), (0, NECK + 0.17)]), 24,
+            mats=(M["banana_stem"],), parent=peel, sharp_deg=0)
+bst.rotation_euler = (0.18, -0.12, 0.0)
+peel.location = (0.5, -0.36, 0.0)
+peel.rotation_euler = (0.0, 0.0, 0.4)
+peel.scale = (1.15, 1.15, 1.15)
 o.scale = (1.12, 1.12, 1.12)
 
 # ================================================================ glass bottles
