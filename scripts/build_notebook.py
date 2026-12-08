@@ -43,7 +43,7 @@ md(r"""
 | Peran | Anggota | Tanggung jawab utama |
 |---|---|---|
 | Data engineer | Willyansyah | Akuisisi data, deduplikasi, split anti-kebocoran, EDA |
-| Model engineer | Nama Anggota 2 | Baseline CNN, EfficientNet-B0, fine-tuning |
+| Model engineer | Ahmad Zacky Albaqri | Baseline CNN, EfficientNet-B0, fine-tuning |
 | Model engineer | Nama Anggota 3 | Augmentasi, studi ablasi, eksperimen multi-seed |
 | Evaluator | Nama Anggota 4 | Metrik, analisis galat, Grad-CAM, dampak bisnis |
 | System engineer | Nama Anggota 5 | FastAPI, Streamlit, Docker, README/GitHub |

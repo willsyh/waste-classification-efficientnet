@@ -108,7 +108,7 @@ python scripts/build_report.py --pdf   # perlu Microsoft Word untuk ekspor PDF
 | Peran | Anggota |
 |---|---|
 | Data engineer | Willyansyah |
-| Model engineer | Nama Anggota 2 |
+| Model engineer | Ahmad Zacky Albaqri |
 | Model engineer (eksperimen & ablasi) | Nama Anggota 3 |
 | Evaluator | Nama Anggota 4 |
 | System engineer | Triztan Fairuz Portanio Herangga |
