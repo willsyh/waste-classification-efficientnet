@@ -13,3 +13,4 @@ app/*.db
 laporan/~$*
 # laporan tidak diikutkan ke GitHub (hanya kode + dataset untuk dicoba ulang)
 laporan/
+*.blend1
